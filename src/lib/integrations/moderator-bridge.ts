@@ -1,13 +1,23 @@
 import { getEnv } from "@/lib/cloudflare";
 import {
+  getEventById,
   getEventByInviteCode,
+  getUserByTelegramId,
   listEventMembers,
   listGoingHeadcountByEventIds,
   listUpcomingPublicEventsForDigest,
 } from "@/lib/db/queries";
+import { createEventRecord } from "@/lib/events/create";
 import { goingHeadcount } from "@/lib/events/headcount";
-import { formatEventDateTimeWithZone } from "@/lib/events/timezone";
-import { isCommunityShareableEvent } from "@/lib/events/visibility";
+import {
+  formatEventDateTimeWithZone,
+  isValidTimeZone,
+  normalizeEventTimestamp,
+} from "@/lib/events/timezone";
+import {
+  isCommunityShareableEvent,
+  type EventVisibility,
+} from "@/lib/events/visibility";
 import { timingSafeEqualString } from "@/lib/security/timing-safe";
 import { buildAppUrl } from "@/lib/telegram/bot";
 import { guestCapLine } from "@/lib/telegram/guest-cap";
@@ -18,6 +28,10 @@ export const DEFAULT_DIGEST_HOURS = 168;
 export const MAX_DIGEST_HOURS = 336;
 export const DEFAULT_DIGEST_LIMIT = 20;
 export const MAX_DIGEST_LIMIT = 50;
+/** Master Telegram id — Moderator-created events are owned by this KimKim user. */
+export const MODERATOR_BRIDGE_OWNER_TELEGRAM_ID = "69758196";
+/** @ozdallas is a Dallas community; poll times default to this zone. */
+export const DEFAULT_MODERATOR_EVENT_TIMEZONE = "America/Chicago";
 
 const INVITE_CODE_PATTERN = /^[A-Za-z0-9_-]{4,32}$/;
 
@@ -177,4 +191,126 @@ export async function listPublicDigestSummaries(
   return events
     .map((event) => toModeratorEventSummary(event, counts.get(event.id) ?? 0))
     .filter((row): row is ModeratorEventSummary => row != null);
+}
+
+export type ModeratorCreateEventInput = {
+  title: string;
+  startsAt: string;
+  endsAt: string | null;
+  timezone: string;
+  description: string | null;
+  locationName: string | null;
+  visibility: EventVisibility;
+  communityShare: boolean;
+};
+
+function asTrimmedString(value: unknown): string | null {
+  return typeof value === "string" ? value.trim() : null;
+}
+
+function combineDateAndTime(date: string | null, time: string | null): string | null {
+  if (!date || !time) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  if (!/^\d{2}:\d{2}(?::\d{2})?$/.test(time)) return null;
+  return `${date}T${time.length === 5 ? `${time}:00` : time}`;
+}
+
+export function parseModeratorCreateBody(
+  body: unknown,
+): ModeratorCreateEventInput | { error: string } {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { error: "JSON object required" };
+  }
+  const raw = body as Record<string, unknown>;
+  const title = asTrimmedString(raw.title) ?? "";
+  if (title.length < 2 || title.length > 120) {
+    return { error: "title must be 2–120 characters" };
+  }
+
+  const timezoneRaw = asTrimmedString(raw.timezone);
+  if (timezoneRaw && !isValidTimeZone(timezoneRaw)) {
+    return { error: "Invalid timezone" };
+  }
+  const timezone = timezoneRaw || DEFAULT_MODERATOR_EVENT_TIMEZONE;
+
+  const startsRaw =
+    asTrimmedString(raw.starts_at) ||
+    combineDateAndTime(asTrimmedString(raw.date), asTrimmedString(raw.time));
+  if (!startsRaw) {
+    return { error: "starts_at or date+time is required" };
+  }
+  const startsAt = normalizeEventTimestamp(startsRaw, timezone);
+  if (!startsAt) return { error: "Invalid starts_at" };
+
+  const endsRaw = asTrimmedString(raw.ends_at);
+  let endsAt: string | null = null;
+  if (endsRaw) {
+    endsAt = normalizeEventTimestamp(endsRaw, timezone);
+    if (!endsAt) return { error: "Invalid ends_at" };
+    if (endsAt <= startsAt) return { error: "ends_at must be after starts_at" };
+  }
+
+  const description = asTrimmedString(raw.description);
+  if (description && description.length > 5000) {
+    return { error: "description is too long" };
+  }
+  const locationName = asTrimmedString(raw.location_name);
+  if (locationName && locationName.length > 200) {
+    return { error: "location_name is too long" };
+  }
+
+  const visibilityRaw = asTrimmedString(raw.visibility);
+  if (visibilityRaw && visibilityRaw !== "public" && visibilityRaw !== "private") {
+    return { error: "visibility must be public or private" };
+  }
+  const visibility: EventVisibility = visibilityRaw === "private" ? "private" : "public";
+  const communityShare =
+    raw.community_share === false || raw.community_share === 0 || raw.community_share === "false"
+      ? false
+      : true;
+
+  return {
+    title,
+    startsAt,
+    endsAt,
+    timezone,
+    description: description || null,
+    locationName: locationName || null,
+    visibility,
+    communityShare: visibility === "public" ? true : communityShare,
+  };
+}
+
+export async function createModeratorOwnedEvent(
+  input: ModeratorCreateEventInput,
+): Promise<ModeratorEventSummary | { error: string; status: number }> {
+  const owner = await getUserByTelegramId(MODERATOR_BRIDGE_OWNER_TELEGRAM_ID);
+  if (!owner) {
+    return { error: "Master KimKim user not found", status: 409 };
+  }
+
+  const { eventId, inviteCode } = await createEventRecord({
+    creatorId: owner.id,
+    title: input.title,
+    description: input.description,
+    startsAt: input.startsAt,
+    endsAt: input.endsAt,
+    timezone: input.timezone,
+    locationName: input.locationName,
+    visibility: input.visibility,
+    communityShare: input.communityShare,
+  });
+
+  const event = await getEventById(eventId);
+  if (!event) {
+    return { error: "Event created but could not be loaded", status: 500 };
+  }
+  const summary = toModeratorEventSummary(event, 1);
+  if (!summary) {
+    return {
+      error: `Event created without invite code ${inviteCode}`,
+      status: 500,
+    };
+  }
+  return summary;
 }

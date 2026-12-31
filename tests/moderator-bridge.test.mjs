@@ -91,6 +91,56 @@ test("digest window defaults to 7 days", () => {
   assert.equal(parsed.limit, 20);
 });
 
+const DEFAULT_MODERATOR_EVENT_TIMEZONE = "America/Chicago";
+
+function parseModeratorCreateBody(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { error: "JSON object required" };
+  }
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  if (title.length < 2 || title.length > 120) {
+    return { error: "title must be 2–120 characters" };
+  }
+  const timezone =
+    typeof body.timezone === "string" && body.timezone.trim()
+      ? body.timezone.trim()
+      : DEFAULT_MODERATOR_EVENT_TIMEZONE;
+  const starts =
+    (typeof body.starts_at === "string" && body.starts_at.trim()) ||
+    (typeof body.date === "string" &&
+    typeof body.time === "string" &&
+    body.date.trim() &&
+    body.time.trim()
+      ? `${body.date.trim()}T${body.time.trim()}`
+      : "");
+  if (!starts) return { error: "starts_at or date+time is required" };
+  const visibility = body.visibility === "private" ? "private" : "public";
+  return { title, starts, timezone, visibility };
+}
+
+test("create body requires title and a start time", () => {
+  assert.equal(parseModeratorCreateBody({}).error, "title must be 2–120 characters");
+  assert.equal(
+    parseModeratorCreateBody({ title: "Soccer game" }).error,
+    "starts_at or date+time is required",
+  );
+});
+
+test("create body accepts starts_at or date plus time", () => {
+  const fromIso = parseModeratorCreateBody({
+    title: "Soccer game",
+    starts_at: "2027-01-03T18:00",
+  });
+  assert.equal(fromIso.timezone, "America/Chicago");
+  assert.equal(fromIso.visibility, "public");
+  const fromParts = parseModeratorCreateBody({
+    title: "Soccer game",
+    date: "2027-01-03",
+    time: "18:00",
+  });
+  assert.equal(fromParts.starts, "2027-01-03T18:00");
+});
+
 test("digest window rejects inverted or oversized ranges", () => {
   const now = new Date("2026-12-31T16:00:00Z");
   assert.equal(
