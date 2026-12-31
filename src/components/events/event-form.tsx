@@ -321,7 +321,10 @@ export function EventForm({ mode, event, cancelHref }: EventFormProps) {
         defaultTicketCurrency={event?.ticket_currency ?? "UZS"}
       />
 
-      <VisibilityPicker defaultValue={event?.visibility ?? "private"} />
+      <VisibilityPicker
+        defaultValue={event?.visibility ?? "private"}
+        defaultCommunityShare={Boolean(event?.community_share)}
+      />
 
       <div className="space-y-2">
         <label htmlFor="max_guests" className="kk-label">

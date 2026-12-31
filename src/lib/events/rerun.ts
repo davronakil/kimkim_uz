@@ -104,6 +104,7 @@ export async function rerunEventRecord(source: Event, creatorId: string) {
     ticketPriceCents: source.ticket_price_cents,
     ticketCurrency: source.ticket_currency,
     visibility: source.visibility,
+    communityShare: source.community_share,
     maxGuestCount: source.max_guest_count,
   });
 }

@@ -227,6 +227,7 @@ export async function listAdminEvents({
     expenses_enabled: Boolean(row.expenses_enabled),
     ticket_currency: row.ticket_currency ?? "UZS",
     visibility: row.visibility === "public" ? "public" : "private",
+    community_share: Boolean(row.community_share),
     telegram_message_thread_id:
       typeof row.telegram_message_thread_id === "number"
         ? row.telegram_message_thread_id
@@ -291,6 +292,7 @@ export async function getEventByIdForAdmin(eventId: string): Promise<Event | nul
     expenses_enabled: Boolean(row.expenses_enabled),
     ticket_currency: row.ticket_currency ?? "UZS",
     visibility: row.visibility === "public" ? "public" : "private",
+    community_share: Boolean(row.community_share),
     telegram_message_thread_id:
       typeof row.telegram_message_thread_id === "number"
         ? row.telegram_message_thread_id

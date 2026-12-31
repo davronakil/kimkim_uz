@@ -46,6 +46,7 @@ npm run db:migrate:remote   # production
 | `event_rsvps` | `0008` | RSVP status (`going` / `declined`) |
 | `event_notification_preferences` | `0011` | Per-user Telegram notification mode |
 | `visibility` on `events` | `0012` | `private` (default) or `public` for SEO |
+| `community_share` on `events` | `0027` | Private events can opt in to ModeratorAkaBot community announces without appearing on `/discover` |
 
 ### Business catalog
 
@@ -65,6 +66,7 @@ Migration `0021` adds `expenses.split_mode` (`equal` or `custom`) so equal split
 Migration `0022` adds optional `events.max_guest_count` for a headcount cap, including extra guests.
 Migration `0023` adds `event_album_photos` for the shared album (free cap: 20 photos per event).
 Migration `0024` adds `events.timezone` and `users.timezone`, and rewrites existing `starts_at` / `ends_at` values to canonical UTC.
+Migration `0027` adds `events.community_share` so a private event can be announced in a community topic without becoming public.
 
 Full catalog flow: [CATALOG.md](./CATALOG.md).
 

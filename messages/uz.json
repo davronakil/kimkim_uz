@@ -387,6 +387,10 @@
       "public": {
         "title": "Ochiq",
         "hint": "Afishaga qo'shiladi va Google'da chiqishi mumkin."
+      },
+      "communityShare": {
+        "title": "Jamoa e'loniga ruxsat",
+        "hint": "Moderator bu yopiq yig'ilishni jamoa Telegram mavzusiga joylashi mumkin. Discover va Google'da chiqmaydi."
       }
     },
     "tabs": {

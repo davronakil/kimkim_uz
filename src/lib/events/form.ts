@@ -35,6 +35,10 @@ export const eventFormSchema = z
     ticket_price: z.coerce.number().optional(),
     ticket_currency: z.enum(eventCurrencies).default("UZS"),
     visibility: z.enum(eventVisibilityModes).default(defaultEventVisibility),
+    community_share: z.preprocess(
+      (value) => value === true || value === "true" || value === "1" || value === "on",
+      z.boolean(),
+    ),
     max_guests: z.preprocess(
       (value) => (value === "" || value == null ? undefined : value),
       z.coerce.number().int().min(1).max(500).optional(),
@@ -88,6 +92,7 @@ export function parseEventFormData(formData: FormData) {
     ticket_price: formData.get("ticket_price") || undefined,
     ticket_currency: formData.get("ticket_currency") || "UZS",
     visibility: formData.get("visibility") || defaultEventVisibility,
+    community_share: formData.get("community_share") ?? "false",
     max_guests: formData.get("max_guests") || undefined,
   });
 }

@@ -188,6 +188,17 @@ src/lib/telegram/
 └── sessions.ts         # bot_sessions for multi-step flows
 ```
 
+## ModeratorAkaBot bridge (read-only)
+
+KimKim does **not** join `@ozdallas` as a second moderator. ModeratorAkaBot fetches event copy over HTTPS.
+
+| Endpoint | Auth | Returns |
+|----------|------|---------|
+| `GET /api/integrations/moderator/event?code=` | `Authorization: Bearer $KIMKIM_MODERATOR_BRIDGE_SECRET` | Title, time in the event timezone, invite/join URLs, guest-cap line. **404** unless `visibility=public` or `community_share=1`. |
+| `GET /api/integrations/moderator/events?hours=96` | same secret | Upcoming **public** events only, for the weekend digest. |
+
+The secret lives in Wrangler on both Workers. Do not commit it. Digest cron and topic choice stay on ModeratorAkaBot.
+
 ## Startup reliability and diagnosis
 
 - User creation is an atomic upsert, so simultaneous bot and Mini App requests retain one user ID.

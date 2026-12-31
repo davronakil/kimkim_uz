@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
     ),
     ticketCurrency: payload.data.payment_mode === "paid" ? payload.data.ticket_currency : "UZS",
     visibility: payload.data.visibility,
+    communityShare: payload.data.community_share,
     maxGuestCount: payload.data.max_guests ?? null,
   });
 

@@ -27,6 +27,7 @@ export type CreateEventInput = {
   ticketPriceCents?: number | null;
   ticketCurrency?: string;
   visibility?: EventVisibility;
+  communityShare?: boolean;
   maxGuestCount?: number | null;
 };
 
@@ -38,6 +39,7 @@ export async function createEventRecord(input: CreateEventInput) {
   const expensesEnabled =
     input.expensesEnabled ?? areExpensesEnabledByDefault(paymentMode);
   const visibility = input.visibility ?? defaultEventVisibility;
+  const communityShare = Boolean(input.communityShare);
 
   await db
     .prepare(
@@ -45,8 +47,8 @@ export async function createEventRecord(input: CreateEventInput) {
         id, creator_id, title, description, starts_at, ends_at, timezone,
         location_name, location_address, location_lat, location_lng, cover_image_key,
         payment_mode, expenses_enabled, expense_currency, ticket_price_cents, ticket_currency,
-        invite_code, visibility, max_guest_count
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        invite_code, visibility, community_share, max_guest_count
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       eventId,
@@ -68,6 +70,7 @@ export async function createEventRecord(input: CreateEventInput) {
       input.ticketCurrency ?? "UZS",
       inviteCode,
       visibility,
+      communityShare ? 1 : 0,
       input.maxGuestCount ?? null,
     )
     .run();

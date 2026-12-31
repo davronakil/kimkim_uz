@@ -18,6 +18,7 @@ import type {
   User,
 } from "@/types";
 import { nestComments } from "@/lib/expense/settlement";
+import { goingHeadcount } from "@/lib/events/headcount";
 import { toUtcTimestamp } from "@/lib/events/timezone";
 import { sortPaymentMethods, type PaymentMethod } from "@/lib/payments/methods";
 
@@ -28,6 +29,7 @@ function normalizeEvent<T extends Partial<Event>>(
   expense_currency: string;
   payment_mode: EventPaymentMode;
   visibility: Event["visibility"];
+  community_share: boolean;
 }) | null {
   if (!row) return null;
   return {
@@ -40,6 +42,10 @@ function normalizeEvent<T extends Partial<Event>>(
     expense_currency: row.expense_currency ?? "UZS",
     ticket_currency: row.ticket_currency ?? "UZS",
     visibility: row.visibility === "public" ? "public" : "private",
+    community_share:
+      typeof row.community_share === "boolean"
+        ? row.community_share
+        : Boolean(row.community_share),
     telegram_message_thread_id:
       typeof row.telegram_message_thread_id === "number"
         ? row.telegram_message_thread_id
@@ -86,6 +92,73 @@ export async function listPublicEvents(): Promise<EventWithCreator[]> {
     .all<EventWithCreator>();
 
   return (result.results ?? []).map((row) => normalizeEvent(row)!);
+}
+
+/** Upcoming public events in `[fromIso, toIso)` for the Moderator digest. */
+export async function listUpcomingPublicEventsForDigest(
+  fromIso: string,
+  toIso: string,
+  limit = 20,
+): Promise<Event[]> {
+  const db = await getDb();
+  const capped = Math.min(50, Math.max(1, Math.floor(limit)));
+  const result = await db
+    .prepare(
+      `SELECT *
+       FROM events
+       WHERE visibility = 'public'
+         AND datetime(starts_at) >= datetime(?)
+         AND datetime(starts_at) < datetime(?)
+       ORDER BY starts_at ASC
+       LIMIT ?`,
+    )
+    .bind(fromIso, toIso, capped)
+    .all<Event>();
+
+  return (result.results ?? []).map((row) => normalizeEvent(row)!);
+}
+
+export async function listGoingHeadcountByEventIds(
+  eventIds: string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (eventIds.length === 0) return counts;
+
+  const db = await getDb();
+  const placeholders = eventIds.map(() => "?").join(", ");
+  const result = await db
+    .prepare(
+      `SELECT em.event_id AS event_id,
+              COALESCE(r.status, 'going') AS rsvp_status,
+              COALESCE(r.additional_guest_count, 0) AS additional_guest_count
+       FROM event_members em
+       LEFT JOIN event_rsvps r
+         ON r.event_id = em.event_id AND r.user_id = em.user_id
+       WHERE em.event_id IN (${placeholders})`,
+    )
+    .bind(...eventIds)
+    .all<{
+      event_id: string;
+      rsvp_status: string | null;
+      additional_guest_count: number | null;
+    }>();
+
+  const grouped = new Map<
+    string,
+    Array<{ rsvp_status?: string | null; additional_guest_count?: number | null }>
+  >();
+  for (const row of result.results ?? []) {
+    const list = grouped.get(row.event_id) ?? [];
+    list.push(row);
+    grouped.set(row.event_id, list);
+  }
+  for (const [eventId, members] of grouped) {
+    counts.set(eventId, goingHeadcount(members));
+  }
+  for (const eventId of eventIds) {
+    if (!counts.has(eventId)) counts.set(eventId, 0);
+  }
+  return counts;
 }
 
 export async function listUserEvents(userId: string): Promise<EventWithCreator[]> {
