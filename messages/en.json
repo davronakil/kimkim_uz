@@ -387,6 +387,10 @@
       "public": {
         "title": "Public",
         "hint": "Listed in the sitemap and eligible for Google search results."
+      },
+      "communityShare": {
+        "title": "Allow community announce",
+        "hint": "Lets a moderator post this private event into a community Telegram topic. It still stays off Discover and Google."
       }
     },
     "tabs": {

@@ -120,6 +120,8 @@ export type Event = {
   ticket_currency: string;
   invite_code: string | null;
   visibility: EventVisibility;
+  /** Private events can opt in to ModeratorAkaBot community announces. */
+  community_share: boolean;
   max_guest_count: number | null;
   telegram_chat_id: string | null;
   telegram_message_thread_id: number | null;
@@ -259,6 +261,8 @@ export type CloudflareEnv = Cloudflare.Env & {
   /** Optional comma-separated Telegram user IDs that always map to superadmin. */
   SUPERADMIN_TELEGRAM_IDS?: string;
   CRON_SECRET?: string;
+  /** Shared with ModeratorAkaBot; never commit. */
+  KIMKIM_MODERATOR_BRIDGE_SECRET?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   BUSINESS_EXTRA_SLOT_PRICE_CENTS?: string;

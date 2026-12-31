@@ -32,6 +32,7 @@ Bot strings are separate: `src/lib/telegram/i18n.ts`.
 ## Conventions
 
 - Event DB queries: `src/lib/db/queries.ts`
+- ModeratorAkaBot bridge: `src/app/api/integrations/moderator/` (`KIMKIM_MODERATOR_BRIDGE_SECRET`; reads are public or `community_share` only; `POST /events` creates a master-owned event)
 - Catalog DB queries: `src/lib/db/catalog-queries.ts`
 - Event creation: `src/lib/events/create.ts`
 - Event times: `starts_at`/`ends_at` are canonical UTC (`...Z`) and `events.timezone` is the IANA zone they were entered in — convert and format via `src/lib/events/timezone.ts`, never `toLocaleString` without an explicit zone (the worker clock is UTC), and always wrap SQL comparisons as `datetime(starts_at) > datetime('now', ?)`

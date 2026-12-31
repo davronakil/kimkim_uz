@@ -27,6 +27,10 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 # Random secret for hourly reminder cron (also set via: wrangler secret put CRON_SECRET)
 CRON_SECRET=replace-with-a-long-random-string
 
+# Shared with ModeratorAkaBot for read-only event summary / digest APIs.
+# wrangler secret put KIMKIM_MODERATOR_BRIDGE_SECRET
+KIMKIM_MODERATOR_BRIDGE_SECRET=replace-with-a-long-random-string
+
 # Stripe — paid events and extra business catalog slots
 # Webhook endpoint: https://kimkim.uz/api/stripe/webhook
 STRIPE_SECRET_KEY=sk_test_...

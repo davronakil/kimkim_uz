@@ -16,15 +16,23 @@ const modeIcons: Record<EventVisibility, typeof Link2> = {
 
 export function VisibilityPicker({
   defaultValue = defaultEventVisibility,
+  defaultCommunityShare = false,
 }: {
   defaultValue?: EventVisibility;
+  defaultCommunityShare?: boolean;
 }) {
   const t = useTranslations("events.visibility");
   const [selected, setSelected] = useState<EventVisibility>(defaultValue);
+  const [communityShare, setCommunityShare] = useState(defaultCommunityShare);
 
   return (
     <div className="space-y-3">
       <input type="hidden" name="visibility" value={selected} />
+      <input
+        type="hidden"
+        name="community_share"
+        value={selected === "public" || communityShare ? "true" : "false"}
+      />
       <div>
         <p className="kk-label">{t("fieldLabel")}</p>
         <p className="mt-1 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
@@ -57,6 +65,24 @@ export function VisibilityPicker({
           );
         })}
       </div>
+      {selected === "private" ? (
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-950">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-emerald-600"
+            checked={communityShare}
+            onChange={(event) => setCommunityShare(event.target.checked)}
+          />
+          <span>
+            <span className="block text-sm font-semibold leading-tight">
+              {t("communityShare.title")}
+            </span>
+            <span className="mt-1 block text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              {t("communityShare.hint")}
+            </span>
+          </span>
+        </label>
+      ) : null}
     </div>
   );
 }

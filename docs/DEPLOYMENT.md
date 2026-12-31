@@ -12,6 +12,7 @@ Production target: **https://kimkim.uz** on Cloudflare Workers via OpenNext.
    npx wrangler secret put TELEGRAM_BOT_TOKEN
    npx wrangler secret put TELEGRAM_WEBHOOK_SECRET # also pass as setWebhook secret_token
    npx wrangler secret put CRON_SECRET
+   npx wrangler secret put KIMKIM_MODERATOR_BRIDGE_SECRET  # same value as ModeratorAkaBot
    npx wrangler secret put STRIPE_SECRET_KEY      # if using paid events
    npx wrangler secret put STRIPE_WEBHOOK_SECRET  # if using paid events
    # optional: npx wrangler secret put SUPERADMIN_TELEGRAM_IDS
@@ -38,6 +39,7 @@ npm run deploy
 | `TELEGRAM_BOT_TOKEN` | Wrangler secret | Yes |
 | `TELEGRAM_WEBHOOK_SECRET` | Wrangler secret | Yes (must match Telegram `secret_token`) |
 | `CRON_SECRET` | Wrangler secret | Yes (reminders) |
+| `KIMKIM_MODERATOR_BRIDGE_SECRET` | Wrangler secret | Yes for ModeratorAkaBot bridge (same value on both Workers) |
 | `SUPERADMIN_TELEGRAM_IDS` | Wrangler secret | Optional; comma-separated Telegram user IDs |
 | `STRIPE_SECRET_KEY` | Wrangler secret | Paid events + catalog extra slots |
 | `STRIPE_WEBHOOK_SECRET` | Wrangler secret | Paid events + catalog extra slots |
